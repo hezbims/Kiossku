@@ -6,12 +6,11 @@ import com.itpens.kiossku.data.api.AuthApi
 import com.itpens.kiossku.data.model.auth.FailedRefreshTokenError
 import com.itpens.kiossku.data.model.refresh.SuccessfulRefreshTokenResponse
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
-import com.itpens.kiossku.domain.ITokenManager
 import com.itpens.kiossku.domain.SessionManager
 import com.itpens.kiossku.domain.model.ResultWrapper
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import okhttp3.MediaType.Companion.toMediaType
@@ -28,18 +27,18 @@ import retrofit2.Response
 class RefreshTokenWhenClientErrorResponseTest {
 
     private lateinit var authApiClient : AuthApi
-    private lateinit var tokenManager : ITokenManager
+    private lateinit var sessionManager : SessionManager
     private lateinit var sut : AuthRepositoryImpl
 
     @BeforeEach
     fun setup() {
         authApiClient = mockk()
-        tokenManager = mockk(relaxed = true)
+        sessionManager = mockk(relaxed = true)
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
+            plainAuthApi = mockk(relaxed = true),
             registerErrorMapper = mockk(),
-            tokenManager = tokenManager,
-            sessionManager = SessionManager()
+            sessionManager = sessionManager
         )
     }
 
@@ -61,6 +60,6 @@ class RefreshTokenWhenClientErrorResponseTest {
             FailedRefreshTokenError.InvalidRefreshToken,
             (result as ResultWrapper.Failure).error
         )
-        coVerify(exactly = 0) { tokenManager.setUserProfile(any()) }
+        verify(exactly = 0) { sessionManager.onTokenRefreshed(any()) }
     }
 }

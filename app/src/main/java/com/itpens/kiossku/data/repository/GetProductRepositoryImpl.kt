@@ -23,12 +23,12 @@ class GetProductRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun getProductById(id: Int , token : String):
+    override suspend fun getProductById(id: Int):
             Flow<ApiResponse<KiosDataDto>> =
         flow {
             emit(ApiResponse.Loading())
             try{
-                val product = getProductApiClient.getProductById(id , token)
+                val product = getProductApiClient.getProductById(id)
                 emit(ApiResponse.Success(product))
             }catch (_ : Exception){
                 emit(ApiResponse.Failure(null))

@@ -5,31 +5,39 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
-import com.itpens.kiossku.route.AllRoute
 import com.itpens.kiossku.domain.SessionManager
+import com.itpens.kiossku.domain.model.AuthState
+import com.itpens.kiossku.route.AllRoute
 import kotlinx.coroutines.flow.collectLatest
 
 /**
- * Mengamati status validitas sesi dari [SessionManager].
- * Ketika sesi diketahui tidak valid (refresh token gagal permanen),
- * seluruh back stack dibersihkan dan user diarahkan ke halaman login.
+ * Observes [SessionManager.authState].
+ * When the state becomes [AuthState.LoggedOut] and the user is outside the auth graph,
+ * the entire back stack is cleared and the user is redirected to the login page.
  *
- * Dipisahkan dari MainActivity sebagai composable agar mudah diuji.
+ * The auth graph check prevents a user who is on Register/ConfirmEmail
+ * from being kicked to Login on a lifecycle restart (no token = LoggedOut).
+ *
+ * Extracted from MainActivity as a composable so it is easy to test.
  */
 @Composable
 fun SessionRedirectEffect(
     navController : NavHostController,
-    sessionManager : SessionManager
+    sessionManager : SessionManager,
 ){
     val lifecycleOwner = LocalLifecycleOwner.current
 
     LaunchedEffect(navController, sessionManager){
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED){
-            sessionManager.isSessionValid.collectLatest{ isSessionValid ->
-                if (!isSessionValid &&
-                    navController.currentDestination?.route != AllRoute.Auth.Login.route
-                ){
+            sessionManager.authState.collectLatest { authState ->
+                val inAuthGraph = navController.currentBackStackEntry
+                    ?.destination
+                    ?.hierarchy
+                    ?.any { it.route == AllRoute.Auth.root } == true
+
+                if (authState == AuthState.LoggedOut && !inAuthGraph){
                     navController.replaceAndNavigate(AllRoute.Auth.Login.route)
                 }
             }

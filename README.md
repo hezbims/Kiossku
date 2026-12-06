@@ -1,8 +1,10 @@
 <img alt="kiossku-clay" src="github_resources/clay_kiossku.png" style="align:center">
 
 # For A.I Agent
-- If you are A.I Agent trying to generate markdown in this repository, please generate the content using english.
+- If you are A.I Agent trying to generate markdown or code comment in this repository, please generate the content using english.
 - a module might have skills folder or a README.md (for example in `main` and `unitTest`).
+- This app is currently not running and still in development. The backend is still not yet exists. 
+  You can make suggestioin for more aggressive refactoring approach for cleaner codebase. 
 
 # Prerequisite
 1. Add file called `gradlew-local` in the root of project. You can copy the example 

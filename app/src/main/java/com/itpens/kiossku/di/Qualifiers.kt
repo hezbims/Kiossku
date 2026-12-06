@@ -3,10 +3,12 @@ package com.itpens.kiossku.di
 import javax.inject.Qualifier
 
 /**
- * Menandai [com.itpens.kiossku.data.api.AuthApi] yang dibangun tanpa
- * AuthHeaderInterceptor / TokenAuthenticator, khusus untuk endpoint
- * refresh token. Mencegah infinite loop dan circular dependency.
+ * Marks an [com.itpens.kiossku.data.api.AuthApi] built without
+ * AuthHeaderInterceptor / TokenAuthenticator, for auth endpoints that
+ * must not go through the interceptor path: refresh token & guest.
+ *
+ * Prevents infinite loops and circular dependencies.
  */
 @Qualifier
 @Retention(AnnotationRetention.RUNTIME)
-annotation class RefreshTokenClient
+annotation class PlainAuthClient

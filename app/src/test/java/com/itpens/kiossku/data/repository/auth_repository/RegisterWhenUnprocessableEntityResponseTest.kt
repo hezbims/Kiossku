@@ -7,7 +7,6 @@ import com.itpens.kiossku.data.mapper.RegisterErrorResponseToErrorsMapper
 import com.itpens.kiossku.data.model.register.RegisterNewUserError
 import com.itpens.kiossku.data.model.register.RegisterPost
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
-import com.itpens.kiossku.domain.ITokenManager
 import com.itpens.kiossku.domain.SessionManager
 import com.itpens.kiossku.domain.model.ExternalSystemError
 import com.itpens.kiossku.domain.model.ResultWrapper
@@ -35,9 +34,9 @@ class RegisterWhenUnprocessableEntityResponseTest {
         authApiClient = mockk()
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
+            plainAuthApi = mockk(relaxed = true),
             registerErrorMapper = RegisterErrorResponseToErrorsMapper(),
-            tokenManager = mockk<ITokenManager>(relaxed = true),
-            sessionManager = SessionManager()
+            sessionManager = mockk(relaxed = true)
         )
     }
 

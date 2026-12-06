@@ -35,4 +35,32 @@
     <string name="register_have_account_prefix">"Sudah punya akun? "</string>
     <string name="register_go_to_login">Yuk masuk</string>
     <string name="unknown_error_occur">Terjadi kesalahan tidak diketahui</string>
+
+    <string name="login_guest_button">Masuk sebagai Tamu</string>
+    <string name="profile_guest_cta">Masuk untuk melihat profil</string>
+    <string name="submit_kios_guest_cta">Masuk untuk menyewakan atau menjual kios</string>
+
+    <!-- Migrated LoginScreen strings that were previously hardcoded -->
+    <string name="login_greeting">Hai, kemana aja kamu?</string>
+    <string name="login_subtitle">Login untuk mengakses fitur kiossku lagi</string>
+    <string name="login_email_placeholder">Email</string>
+    <string name="login_password_placeholder">Password</string>
+    <string name="login_button">Login</string>
+    <string name="login_invalid_credentials">Password dan email tidak cocok!</string>
+    <string name="login_network_error">Login gagal, cek internet anda!</string>
+
+    <!-- Migrated ProfileScreen strings that were previously hardcoded -->
+    <string name="profile_title">Profile anda</string>
+    <string name="profile_photo_content_description">Foto profil</string>
+    <string name="profile_edit">Edit Profil</string>
+    <string name="profile_info_title">Info profil</string>
+    <string name="profile_name_label">Nama</string>
+    <string name="profile_email_label">Email</string>
+    <string name="profile_phone_label">Nomor telepon</string>
+    <string name="profile_refresh_content_description">Ketuk untuk memuat ulang</string>
+    <string name="profile_load_failed">Gagal memuat data profil, tekan untuk refresh</string>
+    <string name="profile_logout">Log out</string>
+
+    <!-- Migrated content description for the SubmitKios button -->
+    <string name="submit_kios_action_content_description">Sewa atau jual kios</string>
 </resources>

@@ -1,7 +1,9 @@
 package com.itpens.kiossku.di
 
-import com.itpens.kiossku.domain.ITokenManager
-import com.itpens.kiossku.domain.TokenManager
+import com.itpens.kiossku.data.api.SharedPrefsCookieJar
+import com.itpens.kiossku.data.local.SharedPrefsSessionStore
+import com.itpens.kiossku.domain.ISessionCookieStore
+import com.itpens.kiossku.domain.ISessionStore
 import com.itpens.kiossku.ui.utils.IToastDisplayer
 import com.itpens.kiossku.ui.utils.ToastDisplayer
 import dagger.Binds
@@ -16,7 +18,15 @@ abstract class ManagerModule {
 
     @Singleton
     @Binds
-    abstract fun provideTokenManager(tokenManager : TokenManager) : ITokenManager
+    abstract fun provideSessionStore(
+        sessionStore : SharedPrefsSessionStore
+    ) : ISessionStore
+
+    @Singleton
+    @Binds
+    abstract fun provideSessionCookieStore(
+        cookieStore : SharedPrefsCookieJar
+    ) : ISessionCookieStore
 
     @Singleton
     @Binds

@@ -8,24 +8,18 @@ import androidx.navigation.compose.composable
 import com.itpens.kiossku.route.AllRoute
 import com.itpens.kiossku.ui.screen.detail.DetailScreen
 import com.itpens.kiossku.ui.screen.home.HomeScreen
-import com.itpens.kiossku.ui.screen.landing_page.LandingPageScreen
 
 @Composable
 fun NavigationHost(
     navController : NavHostController,
-    modifier: Modifier
+    modifier: Modifier,
+    startDestination : String = AllRoute.Home.root,
 ){
     NavHost(
         navController = navController,
-        startDestination = AllRoute.Home.root,
+        startDestination = startDestination,
         modifier = modifier
     ) {
-        composable(
-            route = AllRoute.LandingPage.route
-        ){
-            LandingPageScreen(navController = navController)
-        }
-
         profileNavGraph(navController = navController)
 
         composable(

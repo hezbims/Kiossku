@@ -1,98 +1,191 @@
 package com.itpens.kiossku.data.api
 
 import com.itpens.kiossku.data.model.auth.TokenData
-import com.itpens.kiossku.di.RefreshTokenClient
-import com.itpens.kiossku.domain.ITokenManager
+import com.itpens.kiossku.data.model.auth.UserType
+import com.itpens.kiossku.di.PlainAuthClient
 import com.itpens.kiossku.domain.SessionManager
+import com.itpens.kiossku.domain.model.AuthState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.IOException
-import java.net.HttpURLConnection
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Bertanggung jawab mendapatkan access token yang masih berlaku dan
- * melakukan refresh token ke server dengan resilience:
+ * Thin orchestrator for token acquisition:
  *
- * - Single-flight: banyak request yang gagal bersamaan hanya memicu
- *   satu panggilan refresh (dijaga [Mutex]); sisanya memakai hasilnya.
- * - Retry: maksimal [MAX_ATTEMPTS] percobaan dengan backoff eksponensial
- *   (500ms -> 1s -> 2s), hanya untuk kegagalan sementara (IOException / 5xx).
- * - 401/400 saat refresh berarti refresh token tidak valid lagi, tidak di-retry.
- * - Refresh gagal permanen -> [SessionManager.markSessionInvalid] sehingga UI
- *   bisa redirect ke halaman login.
+ * - USER token refresh with retry/backoff (single-flight via [profileRefreshMutex]).
+ * - Guest refresh delegation to [GuestTokenFetcher].
+ * - Entry point used by [AuthHeaderInterceptor] and [TokenAuthenticator].
  *
- * Memakai AuthApi yang dibangun tanpa interceptor ([RefreshTokenClient])
- * supaya refresh tidak ikut lewat AuthHeaderInterceptor (menghindari
- * recursive refresh) maupun TokenAuthenticator.
+ * USER refresh failure policy:
+ * - [RefreshResult.Fatal] (401/400/4xx) -> logout + redirect to login.
+ * - [RefreshResult.RetryableExhausted] (IOException/5xx/429) -> return null
+ *   WITHOUT logout; the request continues without a header and the screen shows an error.
+ *
+ * Guests never trigger a logout / global redirect.
+ *
+ * Uses an AuthApi built without the interceptor ([PlainAuthClient]) so
+ * refresh does not go through AuthHeaderInterceptor (avoiding recursive
+ * refresh) or TokenAuthenticator.
  */
 @Singleton
 class TokenRefresher @Inject constructor(
-    @param:RefreshTokenClient private val refreshAuthApi : AuthApi,
-    private val tokenManager : ITokenManager,
-    private val sessionManager : SessionManager
+    @param:PlainAuthClient private val plainAuthApi : AuthApi,
+    private val sessionManager : SessionManager,
+    private val tokenValidityChecker : TokenValidityChecker,
+    private val guestTokenFetcher : GuestTokenFetcher,
 ) {
-    private val refreshMutex = Mutex()
-
-    private companion object {
-        const val MAX_ATTEMPTS = 3
-        const val INITIAL_BACKOFF_MILLIS = 500L
-    }
+    private val profileRefreshMutex = Mutex()
 
     /**
-     * Mengembalikan access token yang masih berlaku.
-     * Bila token tersimpan tidak ada / kedaluwarsa, refresh dipicu.
+     * Returns an access token that is still valid for the session type.
+     * If there is no stored token -> null without refreshing.
      */
-    suspend fun getValidToken() : String? =
-        tokenManager.getValidProfileToken() ?: refreshTokenWithRetry()
+    suspend fun getValidToken() : String? {
+        val stored = sessionManager.getStoredAuthToken() ?: return null
 
-    /**
-     * Memaksa refresh meskipun token tersimpan masih terlihat berlaku.
-     * Dipakai TokenAuthenticator ketika server menolak token dengan 401.
-     */
-    suspend fun forceRefresh() : String? =
-        refreshMutex.withLock {
-            performRefreshWithRetry()
-        }
-
-    private suspend fun refreshTokenWithRetry() : String? =
-        refreshMutex.withLock {
-            // Selama menunggu lock, request lain mungkin sudah berhasil refresh.
-            tokenManager.getValidProfileToken()?.let { return it }
-
-            performRefreshWithRetry()
-        }
-
-    private suspend fun performRefreshWithRetry() : String? {
-        var backoffMillis = INITIAL_BACKOFF_MILLIS
-
-        repeat(MAX_ATTEMPTS){ attempt ->
-            when(val outcome = attemptRefresh()){
-                is RefreshOutcome.Success -> {
-                    sessionManager.markSessionValid()
-                    return outcome.token
+        return when (stored.userType) {
+            UserType.USER -> {
+                if (tokenValidityChecker.isValid(stored)) {
+                    stored.token.accessToken
+                        .takeIf { sessionManager.authState.value == AuthState.Authenticated }
+                } else {
+                    refreshProfileTokenWithRetry()
                 }
-                RefreshOutcome.Retryable ->
-                    if (attempt < MAX_ATTEMPTS - 1)
-                        delay(backoffMillis.also { backoffMillis *= 2 })
-                RefreshOutcome.Fatal -> {
-                    sessionManager.markSessionInvalid()
-                    return null
+            }
+            UserType.GUEST -> {
+                if (tokenValidityChecker.isValid(stored)) {
+                    stored.token.accessToken
+                        .takeIf { sessionManager.authState.value == AuthState.Guest }
+                } else {
+                    refreshGuestTokenWithRetry()
                 }
             }
         }
+    }
 
-        // Retry habis tanpa kegagalan fatal (semua retryable), sesi tetap
-        // tidak bisa dipulihkan
-        sessionManager.markSessionInvalid()
-        return null
+    /**
+     * Forces a profile refresh even if the stored token still looks valid.
+     * Used by TokenAuthenticator when the server rejects the token with 401.
+     */
+    suspend fun forceRefresh() : String? =
+        profileRefreshMutex.withLock {
+            if (sessionManager.authState.value != AuthState.Authenticated)
+                return null
+
+            handleProfileRefreshResult(performRefreshWithRetry())
+        }
+
+    /**
+     * Used by TokenAuthenticator when a guest receives 401.
+     * Does not check local validity, bypasses the cooldown, and never
+     * calls onLoggedOut().
+     */
+    suspend fun forceGuestRefresh() : String? {
+        if (sessionManager.authState.value != AuthState.Guest)
+            return null
+
+        return when (val result = guestTokenFetcher.fetch(ignoreCooldown = true)) {
+            is GuestFetchResult.Success -> {
+                if (sessionManager.authState.value != AuthState.Guest)
+                    return null
+
+                sessionManager.onGuestTokenRefreshed(result.tokenData)
+                result.tokenData.accessToken
+            }
+            else -> null
+        }
+    }
+
+    private fun getValidStoredProfileToken() : String? {
+        val stored = sessionManager.getStoredAuthToken() ?: return null
+        if (stored.userType != UserType.USER) return null
+        if (sessionManager.authState.value != AuthState.Authenticated) return null
+        if (!tokenValidityChecker.isValid(stored)) return null
+
+        return stored.token.accessToken
+    }
+
+    private fun getValidStoredGuestToken() : String? {
+        val stored = sessionManager.getStoredAuthToken() ?: return null
+        if (stored.userType != UserType.GUEST) return null
+        if (sessionManager.authState.value != AuthState.Guest) return null
+        if (!tokenValidityChecker.isValid(stored)) return null
+
+        return stored.token.accessToken
+    }
+
+    private suspend fun refreshProfileTokenWithRetry() : String? =
+        profileRefreshMutex.withLock {
+            // While waiting for the lock, another request may have already refreshed successfully.
+            getValidStoredProfileToken()?.let { return it }
+
+            handleProfileRefreshResult(performRefreshWithRetry())
+        }
+
+    private suspend fun refreshGuestTokenWithRetry() : String? {
+        val result = guestTokenFetcher.fetch(
+            ignoreCooldown = false,
+            isTokenAlreadyValid = { getValidStoredGuestToken() != null },
+        )
+
+        return when (result) {
+            is GuestFetchResult.Success -> {
+                if (sessionManager.authState.value != AuthState.Guest)
+                    return null
+
+                sessionManager.onGuestTokenRefreshed(result.tokenData)
+                result.tokenData.accessToken
+            }
+            GuestFetchResult.AlreadyValid ->
+                getValidStoredGuestToken()
+            GuestFetchResult.Cooldown,
+            GuestFetchResult.RetryableExhausted,
+            GuestFetchResult.Fatal ->
+                null
+        }
+    }
+
+    private fun handleProfileRefreshResult(result : RefreshResult) : String? =
+        when (result) {
+            is RefreshResult.Success -> {
+                if (sessionManager.authState.value != AuthState.Authenticated) {
+                    null
+                } else {
+                    sessionManager.onTokenRefreshed(result.tokenData)
+                    result.tokenData.accessToken
+                }
+            }
+            RefreshResult.Fatal -> {
+                sessionManager.onLoggedOut()
+                null
+            }
+            RefreshResult.RetryableExhausted -> null
+        }
+
+    private suspend fun performRefreshWithRetry() : RefreshResult {
+        var backoffMillis = INITIAL_BACKOFF_MILLIS
+
+        repeat(MAX_ATTEMPTS) { attempt ->
+            when (val outcome = attemptRefresh()) {
+                is RefreshOutcome.Success -> return RefreshResult.Success(outcome.tokenData)
+                RefreshOutcome.Fatal -> return RefreshResult.Fatal
+                RefreshOutcome.Retryable ->
+                    if (attempt < MAX_ATTEMPTS - 1)
+                        delay(backoffMillis.also { backoffMillis *= 2 })
+            }
+        }
+
+        // Retries exhausted without a fatal failure: the session is STILL considered valid,
+        // the user must not be logged out while offline.
+        return RefreshResult.RetryableExhausted
     }
 
     private suspend fun attemptRefresh() : RefreshOutcome =
         try {
-            val response = refreshAuthApi.refreshToken()
+            val response = plainAuthApi.refreshToken()
 
             when {
                 response.isSuccessful -> {
@@ -100,35 +193,44 @@ class TokenRefresher @Inject constructor(
 
                     if (tokenResponse == null)
                         RefreshOutcome.Retryable
-                    else{
-                        tokenManager.setUserProfile(
+                    else
+                        RefreshOutcome.Success(
                             TokenData(
                                 accessToken = tokenResponse.token,
                                 refreshToken = tokenResponse.refreshToken
                             )
                         )
-                        RefreshOutcome.Success(tokenResponse.token)
-                    }
                 }
-                response.code() == HttpURLConnection.HTTP_UNAUTHORIZED ||
-                response.code() == HttpURLConnection.HTTP_BAD_REQUEST ||
-                response.code() < 500 ->
-                    // Refresh token invalid / client error, tidak ada gunanya retry
-                    RefreshOutcome.Fatal
-                else ->
-                    // 5xx, kemungkinan masalah sementara di server
+                response.code() == 429 ||
+                response.code() >= 500 ->
+                    // Temporary server issue / rate limit; worth retrying
                     RefreshOutcome.Retryable
+
+                else ->
+                    // Invalid refresh token / client error; retrying is pointless
+                    RefreshOutcome.Fatal
             }
         } catch (_ : IOException) {
-            // Masalah jaringan, layak di-retry
+            // Network issue; worth retrying
             RefreshOutcome.Retryable
-        } catch (_ : Exception){
+        } catch (_ : Exception) {
             RefreshOutcome.Fatal
         }
 
-    private sealed class RefreshOutcome{
-        data class Success(val token : String) : RefreshOutcome()
-        object Retryable : RefreshOutcome()
-        object Fatal : RefreshOutcome()
+    private sealed interface RefreshResult {
+        data class Success(val tokenData : TokenData) : RefreshResult
+        object RetryableExhausted : RefreshResult
+        object Fatal : RefreshResult
+    }
+
+    private sealed interface RefreshOutcome {
+        data class Success(val tokenData : TokenData) : RefreshOutcome
+        object Retryable : RefreshOutcome
+        object Fatal : RefreshOutcome
+    }
+
+    private companion object {
+        const val MAX_ATTEMPTS = 3
+        const val INITIAL_BACKOFF_MILLIS = 500L
     }
 }

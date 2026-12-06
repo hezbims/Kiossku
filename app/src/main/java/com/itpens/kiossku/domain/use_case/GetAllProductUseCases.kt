@@ -1,7 +1,6 @@
 package com.itpens.kiossku.domain.use_case
 
 import com.itpens.kiossku.data.model.getproduct.KiosDataDto
-import com.itpens.kiossku.domain.AuthManager
 import com.itpens.kiossku.domain.apiresponse.ApiResponse
 import com.itpens.kiossku.domain.repo_interface.IGetProductRepository
 import javax.inject.Inject

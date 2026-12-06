@@ -6,7 +6,6 @@ import com.itpens.kiossku.data.api.AuthApi
 import com.itpens.kiossku.data.model.auth.FailedRefreshTokenError
 import com.itpens.kiossku.data.model.refresh.SuccessfulRefreshTokenResponse
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
-import com.itpens.kiossku.domain.ITokenManager
 import com.itpens.kiossku.domain.SessionManager
 import com.itpens.kiossku.domain.model.ExternalSystemError
 import com.itpens.kiossku.domain.model.ResultWrapper
@@ -27,18 +26,16 @@ import retrofit2.Response
 class RefreshTokenWhenServerErrorResponseTest {
 
     private lateinit var authApiClient : AuthApi
-    private lateinit var tokenManager : ITokenManager
     private lateinit var sut : AuthRepositoryImpl
 
     @BeforeEach
     fun setup() {
         authApiClient = mockk()
-        tokenManager = mockk(relaxed = true)
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
+            plainAuthApi = mockk(relaxed = true),
             registerErrorMapper = mockk(),
-            tokenManager = tokenManager,
-            sessionManager = SessionManager()
+            sessionManager = mockk(relaxed = true)
         )
     }
 

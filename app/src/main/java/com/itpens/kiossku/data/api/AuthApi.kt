@@ -1,5 +1,6 @@
 package com.itpens.kiossku.data.api
 
+import com.itpens.kiossku.data.model.guest.GuestTokenResponse
 import com.itpens.kiossku.data.model.login.LoginDto
 import com.itpens.kiossku.data.model.refresh.SuccessfulRefreshTokenResponse
 import com.itpens.kiossku.data.model.register.RegisterPost
@@ -14,7 +15,9 @@ interface AuthApi {
     ) : Response<Unit>
 
     @DELETE("logout")
-    suspend fun logout() : Response<ResponseBody>
+    suspend fun logout(
+        @Header("Authorization") authorization : String?,
+    ) : Response<ResponseBody>
 
     @GET("token")
     suspend fun refreshToken() : Response<SuccessfulRefreshTokenResponse>
@@ -25,6 +28,9 @@ interface AuthApi {
         @Field("email") email : String,
         @Field("password") password : String
     ) : Response<LoginDto>
+
+    @POST("guest")
+    suspend fun guest() : Response<GuestTokenResponse>
 
     @FormUrlEncoded
     @POST("email/verification")

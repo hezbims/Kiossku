@@ -1,5 +1,6 @@
 package com.itpens.kiossku.domain.apiresponse
 
+@Deprecated("Use ResultWrapper<T , E> instead")
 sealed class ApiResponse<T> (
     val data : T? = null ,
     val  errorMessage : String? = null,

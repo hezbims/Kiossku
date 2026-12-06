@@ -7,13 +7,16 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.FabPosition
 import androidx.compose.material.Scaffold
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.itpens.kiossku.domain.SessionManager
+import com.itpens.kiossku.domain.model.AuthState
 import com.itpens.kiossku.route.AllRoute
 import com.itpens.kiossku.ui.navigation.BottomNavBar
 import com.itpens.kiossku.ui.navigation.BottomNavBarActionButton
@@ -48,6 +51,16 @@ class MainActivity : ComponentActivity() {
             KiosskuTheme {
                 val navController = rememberNavController()
                 val showBottomBar = rememberSaveable { mutableStateOf(true) }
+                val authState by sessionManager.authState.collectAsState()
+
+                // Compute once on the first composition: an expired token still
+                // enters Home; the interceptor/redirect decides its fate.
+                val startDestination = remember {
+                    when (sessionManager.authState.value) {
+                        AuthState.LoggedOut -> AllRoute.Auth.Login.route
+                        else -> AllRoute.Home.root
+                    }
+                }
 
                 SessionRedirectEffect(
                     navController = navController,
@@ -74,13 +87,15 @@ class MainActivity : ComponentActivity() {
                     floatingActionButton = {
                         BottomNavBarActionButton(
                             navController = navController,
-                            showButton = showBottomBar.value
+                            showButton = showBottomBar.value,
+                            authState = authState
                         )
                     }
                 ) { innerPadding ->
                     NavigationHost(
                         navController = navController,
                         modifier = Modifier.padding(innerPadding),
+                        startDestination = startDestination,
                     )
                 }
             }

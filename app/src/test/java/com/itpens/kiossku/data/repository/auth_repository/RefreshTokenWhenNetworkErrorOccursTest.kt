@@ -5,7 +5,6 @@ package com.itpens.kiossku.data.repository.auth_repository
 import com.itpens.kiossku.data.api.AuthApi
 import com.itpens.kiossku.data.model.auth.FailedRefreshTokenError
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
-import com.itpens.kiossku.domain.ITokenManager
 import com.itpens.kiossku.domain.SessionManager
 import com.itpens.kiossku.domain.model.ExternalSystemError
 import com.itpens.kiossku.domain.model.ResultWrapper
@@ -25,18 +24,16 @@ import java.net.SocketTimeoutException
 class RefreshTokenWhenNetworkErrorOccursTest {
 
     private lateinit var authApiClient : AuthApi
-    private lateinit var tokenManager : ITokenManager
     private lateinit var sut : AuthRepositoryImpl
 
     @BeforeEach
     fun setup() {
         authApiClient = mockk()
-        tokenManager = mockk(relaxed = true)
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
+            plainAuthApi = mockk(relaxed = true),
             registerErrorMapper = mockk(),
-            tokenManager = tokenManager,
-            sessionManager = SessionManager()
+            sessionManager = mockk(relaxed = true)
         )
     }
 

@@ -7,5 +7,5 @@ import kotlinx.coroutines.flow.Flow
 interface IGetProductRepository {
     suspend fun getAllProduct() : ApiResponse<List<KiosDataDto?>>
 
-    suspend fun getProductById(id : Int , token : String) : Flow<ApiResponse<KiosDataDto>>
+    suspend fun getProductById(id : Int) : Flow<ApiResponse<KiosDataDto>>
 }

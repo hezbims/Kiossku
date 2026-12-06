@@ -7,15 +7,18 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Menambahkan header "Authorization: Bearer <token>" pada setiap request
- * yang lewat OkHttpClient ber-autentikasi.
+ * Adds the "Authorization: Bearer <token>" header to every request
+ * that goes through the authenticated OkHttpClient.
  *
- * - Token diambil dari TokenManager (USER_PROFILE_KEY); bila tidak ada /
- *   kedaluwarsa, [TokenRefresher] akan refresh dulu (dengan retry).
- * - Request ke endpoint refresh token (path terakhir "token") di-skip
- *   supaya tidak terjadi recursive refresh.
+ * - The token is taken from SessionManager; if there is no USER/GUEST token or
+ *   it has expired, [TokenRefresher] obtains a new token for the session type.
+ * - A guest fetch that fails due to network/5xx means the request continues WITHOUT
+ *   a header; the screen shows an error, not a redirect.
+ * - Requests to public auth endpoints (token/login/register/verification/confirm)
+ *   are skipped so the guest token is not attached when the user wants to upgrade
+ *   their account or verify email.
  *
- * Untuk client DaerahApi interceptor ini tidak dipasang.
+ * This interceptor is not installed on the DaerahApi client.
  */
 @Singleton
 class AuthHeaderInterceptor @Inject constructor(
@@ -25,7 +28,7 @@ class AuthHeaderInterceptor @Inject constructor(
     override fun intercept(chain : Interceptor.Chain) : Response {
         val request = chain.request()
 
-        if (request.url.pathSegments.lastOrNull() == REFRESH_TOKEN_PATH_SEGMENT)
+        if (request.url.pathSegments.lastOrNull() in SKIPPED_PATH_SEGMENTS)
             return chain.proceed(request)
 
         val token = runBlocking { tokenRefresher.getValidToken() }
@@ -43,6 +46,13 @@ class AuthHeaderInterceptor @Inject constructor(
 
     private companion object{
         const val AUTHORIZATION_HEADER = "Authorization"
-        const val REFRESH_TOKEN_PATH_SEGMENT = "token"
+
+        val SKIPPED_PATH_SEGMENTS = setOf(
+            "token",
+            "login",
+            "register",
+            "verification", // email/verification
+            "confirm",      // email/confirm
+        )
     }
 }

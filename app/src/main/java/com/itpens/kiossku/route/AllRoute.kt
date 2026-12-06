@@ -20,10 +20,6 @@ sealed interface BottomNavItem : NavRoute {
 }
 
 sealed class AllRoute {
-    object LandingPage {
-        const val route = "LandingPageRoute"
-    }
-
     object Home : BottomNavItem {
         override val root = "HomeRoute"
         override val icon = Icons.Outlined.Home

@@ -7,13 +7,12 @@ import com.itpens.kiossku.data.model.auth.TokenData
 import com.itpens.kiossku.data.model.refresh.SuccessfulRefreshTokenResponse
 import com.itpens.kiossku.data.model.refresh.TokenResponseData
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
-import com.itpens.kiossku.domain.ITokenManager
 import com.itpens.kiossku.domain.SessionManager
 import com.itpens.kiossku.domain.model.ResultWrapper
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -27,18 +26,18 @@ import retrofit2.Response
 class RefreshTokenWhenResponseIsSuccessfulTest {
 
     private lateinit var authApiClient : AuthApi
-    private lateinit var tokenManager : ITokenManager
+    private lateinit var sessionManager : SessionManager
     private lateinit var sut : AuthRepositoryImpl
 
     @BeforeEach
     fun setup() {
         authApiClient = mockk()
-        tokenManager = mockk(relaxed = true)
+        sessionManager = mockk(relaxed = true)
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
+            plainAuthApi = mockk(relaxed = true),
             registerErrorMapper = mockk(),
-            tokenManager = tokenManager,
-            sessionManager = SessionManager()
+            sessionManager = sessionManager
         )
     }
 
@@ -78,8 +77,8 @@ class RefreshTokenWhenResponseIsSuccessfulTest {
             ),
             (result as ResultWrapper.Success).data
         )
-        coVerify(exactly = 1) {
-            tokenManager.setUserProfile(capture(capturedTokenData))
+        verify(exactly = 1) {
+            sessionManager.onTokenRefreshed(capture(capturedTokenData))
         }
         assertEquals(
             TokenData(

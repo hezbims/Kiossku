@@ -18,8 +18,8 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object ApiClientModule {
 
-    private const val AUTH_BASE_URL = "${BuildConfig.KIOSSSKU_BASE_URL}auth/"
-    private const val PRODUCT_BASE_URL = "${BuildConfig.KIOSSSKU_BASE_URL}product/"
+    private val AUTH_BASE_URL = "${BuildConfig.KIOSSSKU_BASE_URL.trim('/')}/auth/"
+    private val PRODUCT_BASE_URL = "${BuildConfig.KIOSSSKU_BASE_URL.trim('/')}/product/"
 
     @Singleton
     @Provides
@@ -28,8 +28,8 @@ object ApiClientModule {
     ) : okhttp3.CookieJar = sharedPrefsCookieJar
 
     /**
-     * OkHttpClient ber-autentikasi: interceptor Bearer token, authenticator
-     * 401, dan shared cookie jar. Dipakai semua client Kiossku.
+     * Authenticated OkHttpClient: Bearer token interceptor, 401 authenticator,
+     * and a shared cookie jar. Used by all Kiossku clients.
      */
     @Singleton
     @Provides
@@ -48,13 +48,13 @@ object ApiClientModule {
             .build()
 
     /**
-     * OkHttpClient polos untuk endpoint refresh token — tanpa interceptor /
-     * authenticator supaya refresh tidak recursive.
+     * Plain OkHttpClient for auth endpoints that must not go through the
+     * interceptor path (refresh token & guest) so they are not recursive.
      */
     @Singleton
     @Provides
-    @RefreshTokenClient
-    fun provideRefreshOkHttpClient(
+    @PlainAuthClient
+    fun providePlainAuthOkHttpClient(
         cookieJar : okhttp3.CookieJar
     ) : OkHttpClient =
         OkHttpClient.Builder()
@@ -65,8 +65,8 @@ object ApiClientModule {
             .build()
 
     /**
-     * Retrofit utama (base url Kiossku) yang dipakai semua api Kiossku
-     * kecuali refresh token.
+     * Main Retrofit (Kiossku base url) used by all Kiossku APIs
+     * except refresh token.
      */
     @Singleton
     @Provides
@@ -80,17 +80,18 @@ object ApiClientModule {
             .build()
 
     /**
-     * Retrofit terpisah khusus refresh token, memakai client polos.
+     * Separate Retrofit for plain auth endpoints (refresh token & guest),
+     * using a client without the interceptor.
      */
     @Singleton
     @Provides
-    @RefreshTokenClient
-    fun provideRefreshTokenRetrofit(
-        @RefreshTokenClient refreshOkHttpClient : OkHttpClient
+    @PlainAuthClient
+    fun providePlainAuthRetrofit(
+        @PlainAuthClient plainAuthOkHttpClient : OkHttpClient
     ) : Retrofit =
         Retrofit.Builder()
             .baseUrl(AUTH_BASE_URL)
-            .client(refreshOkHttpClient)
+            .client(plainAuthOkHttpClient)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
 
@@ -105,16 +106,16 @@ object ApiClientModule {
             .create(AuthApi::class.java)
 
     /**
-     * AuthApi khusus refresh token, dibangun dari retrofit polos
-     * (tanpa interceptor) untuk dipakai TokenRefresher.
+     * Plain AuthApi, built from a Retrofit without the interceptor, for
+     * the refresh-token & guest endpoints.
      */
     @Singleton
     @Provides
-    @RefreshTokenClient
-    fun provideRefreshTokenAuthApi(
-        @RefreshTokenClient refreshTokenRetrofit : Retrofit
+    @PlainAuthClient
+    fun providePlainAuthApi(
+        @PlainAuthClient plainAuthRetrofit : Retrofit
     ) : AuthApi =
-        refreshTokenRetrofit.create(AuthApi::class.java)
+        plainAuthRetrofit.create(AuthApi::class.java)
 
     @Singleton
     @Provides

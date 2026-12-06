@@ -6,11 +6,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -20,13 +22,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.itpens.kiossku.R
 import com.itpens.kiossku.domain.apiresponse.ApiResponse
 import com.itpens.kiossku.route.AllRoute
 import com.itpens.kiossku.ui.navigation.replaceAndNavigate
 import com.itpens.kiossku.ui.screen.authentication.PasswordTextField
 import com.itpens.kiossku.ui.theme.GreenKiossku
 import com.itpens.kiossku.ui.theme.KiosskuTheme
-import com.itpens.kiossku.R
+import com.itpens.kiossku.ui.utils.UiResultWrapper
 
 @Composable
 fun LoginScreen(
@@ -35,18 +38,26 @@ fun LoginScreen(
 ){
     val uiState = viewModel.uiState.collectAsState().value
 
-    if (uiState.loginResponse is ApiResponse.Success) {
-        navController.replaceAndNavigate(route = AllRoute.Home.root)
-        viewModel.doneLoggingIn()
-    }
-    else
-        LoginScreen(
-            uiState = uiState,
-            onEvent = viewModel::onEvent,
-            navigateToRegister = {
-                navController.replaceAndNavigate(AllRoute.Auth.Register.route)
+    LaunchedEffect(uiState.loginResponse, uiState.guestEntry) {
+        when {
+            uiState.loginResponse is ApiResponse.Success -> {
+                navController.replaceAndNavigate(route = AllRoute.Home.root)
+                viewModel.doneLoggingIn()
             }
-        )
+            uiState.guestEntry is UiResultWrapper.Success -> {
+                navController.replaceAndNavigate(route = AllRoute.Home.root)
+                viewModel.doneEnteringGuest()
+            }
+        }
+    }
+
+    LoginScreen(
+        uiState = uiState,
+        onEvent = viewModel::onEvent,
+        navigateToRegister = {
+            navController.replaceAndNavigate(AllRoute.Auth.Register.route)
+        }
+    )
 }
 
 @Composable
@@ -71,14 +82,14 @@ private fun LoginScreen(
         )
 
         Text(
-            text = "Hai, kemana aja kamu?",
+            text = stringResource(R.string.login_greeting),
             fontWeight = FontWeight.Bold,
             fontSize = 18.sp,
             modifier = Modifier
                 .padding(top = 64.dp)
         )
         Text(
-            text = "Login untuk mengakses fitur kiossku lagi",
+            text = stringResource(R.string.login_subtitle),
             fontSize = 12.sp
         )
 
@@ -86,7 +97,7 @@ private fun LoginScreen(
             value = uiState.email,
             onValueChange = { onEvent(LoginScreenEvent.ChangeEmail(it)) },
             placeholder = {
-                Text("Email")
+                Text(stringResource(R.string.login_email_placeholder))
             },
             modifier = Modifier
                 .padding(top = 16.dp)
@@ -98,7 +109,7 @@ private fun LoginScreen(
             value = uiState.password,
             onValueChange = { onEvent(LoginScreenEvent.ChangePassword(it)) },
             placeholder = {
-                Text("Password")
+                Text(stringResource(R.string.login_password_placeholder))
             },
             showPassword = uiState.showPassword,
             onChangeVisibility = {
@@ -109,8 +120,10 @@ private fun LoginScreen(
                 .fillMaxWidth(),
         )
 
-        val isLoading = uiState.loginResponse is ApiResponse.Loading
-        
+        val isLoggingIn = uiState.loginResponse is ApiResponse.Loading
+        val isEnteringGuest = uiState.guestEntry is UiResultWrapper.Loading
+        val buttonsEnabled = !isLoggingIn && !isEnteringGuest
+
         Button(
             onClick = { onEvent(LoginScreenEvent.Authenticate) },
             modifier = Modifier
@@ -118,17 +131,34 @@ private fun LoginScreen(
                 .height(48.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            enabled = !isLoading
+            enabled = buttonsEnabled
         ) {
-            if (isLoading)
+            if (isLoggingIn)
                 CircularProgressIndicator()
             else
-                Text("Login")
+                Text(stringResource(R.string.login_button))
         }
 
-        val gotoRegisterText = remember {
+        OutlinedButton(
+            onClick = { onEvent(LoginScreenEvent.EnterAsGuest) },
+            modifier = Modifier
+                .padding(top = 12.dp)
+                .height(48.dp)
+                .fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            enabled = buttonsEnabled
+        ) {
+            if (isEnteringGuest)
+                CircularProgressIndicator()
+            else
+                Text(stringResource(R.string.login_guest_button))
+        }
+
+        val registerPrefix = stringResource(R.string.go_to_register, "")
+        val registerSuffix = stringResource(R.string.go_to_register_spannable_text)
+        val gotoRegisterText = remember(registerPrefix, registerSuffix) {
             buildAnnotatedString {
-                append("Belum punya akun? ")
+                append(registerPrefix)
 
                 pushStringAnnotation(tag = "spanned text", annotation = "")
                 withStyle(
@@ -137,7 +167,7 @@ private fun LoginScreen(
                         fontWeight = FontWeight.Bold
                     )
                 ) {
-                    append("Yuk daftar!")
+                    append(registerSuffix)
                 }
                 pop()
             }
@@ -159,10 +189,6 @@ private fun LoginScreen(
                 .align(Alignment.CenterHorizontally)
         )
     }
-
-
-
-
 }
 
 @Composable
