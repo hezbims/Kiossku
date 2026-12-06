@@ -201,10 +201,12 @@ kapt {
     correctErrorTypes = true
 }
 
-// Pact writes generated consumer contracts to app/build/pacts.
+// Pact writes generated consumer contracts to ../pact, shared with the backend repo.
+val pactDir = rootProject.projectDir.parentFile.resolve("pact")
+
 tasks.withType<Test>().configureEach {
-    systemProperty(
-        "pact.rootDir",
-        layout.buildDirectory.dir("pacts").get().asFile.absolutePath
-    )
+    systemProperty("pact.rootDir", pactDir.absolutePath)
+    doFirst {
+        pactDir.mkdirs()
+    }
 }
