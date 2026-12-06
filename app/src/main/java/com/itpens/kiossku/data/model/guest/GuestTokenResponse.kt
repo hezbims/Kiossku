@@ -11,6 +11,6 @@ data class GuestTokenResponse(
 )
 
 data class GuestTokenData(
-    @field:SerializedName("token")
+    @field:SerializedName("access_token")
     val token : String,
 )

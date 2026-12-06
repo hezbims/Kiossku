@@ -139,6 +139,11 @@ dependencies {
     // Coroutines test
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.6.4")
 
+    // Pact consumer contract tests
+    // 4.4.9 is used because 4.5.x pulls Kotlin 1.9 metadata through the
+    // Pact plugin driver, which is incompatible with this project's Kotlin 1.7.20.
+    testImplementation("au.com.dius.pact.consumer:junit5:4.4.9")
+
     androidTestImplementation("androidx.test.ext:junit:1.1.3")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.4.0")
     androidTestImplementation("androidx.compose.ui:ui-test-junit4:${rootProject.extra["compose_ui_version"]}")
@@ -194,4 +199,12 @@ dependencies {
 
 kapt {
     correctErrorTypes = true
+}
+
+// Pact writes generated consumer contracts to app/build/pacts.
+tasks.withType<Test>().configureEach {
+    systemProperty(
+        "pact.rootDir",
+        layout.buildDirectory.dir("pacts").get().asFile.absolutePath
+    )
 }
