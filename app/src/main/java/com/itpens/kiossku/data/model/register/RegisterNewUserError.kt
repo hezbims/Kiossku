@@ -15,6 +15,10 @@ sealed class RegisterNewUserError {
         data class AlreadyRegistered(override val message: String) : PhoneNumber()
     }
 
+    sealed class PhoneCountryCode : RegisterNewUserError() {
+        data class Invalid(override val message: String) : PhoneCountryCode()
+    }
+
     sealed class Password : RegisterNewUserError() {
         data class Invalid(override val message: String) : Password()
     }

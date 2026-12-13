@@ -6,7 +6,6 @@ import com.itpens.kiossku.data.api.AuthApi
 import com.itpens.kiossku.data.mapper.RegisterErrorResponseToErrorsMapper
 import com.itpens.kiossku.data.model.register.RegisterPost
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
-import com.itpens.kiossku.domain.SessionManager
 import com.itpens.kiossku.domain.model.ResultWrapper
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -39,11 +38,10 @@ class RegisterWhenResponseIsSuccessfulTest {
     }
 
     private fun registerPost() = RegisterPost(
-        fullname = "Budi",
-        telepon = "6281234567890",
+        fullName = "Budi",
+        phoneNumber = "81234567890",
         email = "budi@example.com",
         password = "secret123",
-        confirm_password = "secret123"
     )
 
     @DisplayName("When registration succeeds then it returns a successful result and forwards the request body")

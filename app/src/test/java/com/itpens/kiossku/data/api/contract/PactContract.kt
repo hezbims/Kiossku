@@ -7,5 +7,6 @@ internal object PactContract {
     object Auth {
         const val BASE_PATH = "/api/auth"
         const val GUEST_PATH = "$BASE_PATH/guest"
+        const val REGISTER_PATH = "$BASE_PATH/register"
     }
 }

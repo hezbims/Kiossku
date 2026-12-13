@@ -43,6 +43,8 @@ class RegisterErrorResponseToErrorsMapper @Inject constructor() :
         "EMAIL_INVALID" -> RegisterNewUserError.Email.Invalid(message.orEmpty())
         "EMAIL_ALREADY_USED" ->
             RegisterNewUserError.Email.AlreadyRegistered(message.orEmpty())
+        "PHONE_COUNTRY_CODE_INVALID" ->
+            RegisterNewUserError.PhoneCountryCode.Invalid(message.orEmpty())
         "PHONE_NUMBER_INVALID" ->
             RegisterNewUserError.PhoneNumber.Invalid(message.orEmpty())
         "PHONE_NUMBER_ALREADY_USED" ->

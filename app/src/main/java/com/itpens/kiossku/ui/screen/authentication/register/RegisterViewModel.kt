@@ -94,11 +94,10 @@ class RegisterViewModel @Inject constructor(
         registerJob = viewModelScope.launch {
             val result = authRepository.register(
                 RegisterPost(
-                    fullname = _uiState.value.fullName,
-                    telepon = "62${_uiState.value.telepon}",
+                    fullName = _uiState.value.fullName,
+                    phoneNumber = _uiState.value.telepon,
                     email = _uiState.value.email,
                     password = _uiState.value.password,
-                    confirm_password = _uiState.value.confirmPassword
                 )
             )
 
@@ -158,6 +157,7 @@ private fun RegisterUiState.withErrors(
                 state.copy(emailError = error.message)
 
             is RegisterNewUserError.PhoneNumber.Invalid,
+            is RegisterNewUserError.PhoneCountryCode.Invalid,
             is RegisterNewUserError.PhoneNumber.AlreadyRegistered ->
                 state.copy(teleponError = error.message)
 
