@@ -20,6 +20,6 @@ private object PhoneOffsetMapping : OffsetMapping{
     }
 
     override fun transformedToOriginal(offset: Int): Int {
-        return offset - 4
+        return (offset - 4).coerceAtLeast(0)
     }
 }
