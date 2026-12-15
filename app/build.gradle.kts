@@ -5,6 +5,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
     id("androidx.navigation.safeargs.kotlin")
     id("kotlin-kapt")
     id("kotlin-parcelize")
@@ -20,6 +21,19 @@ val localProperties = Properties().apply {
 }
 val localKiosskuBaseUrl: String = localProperties.getProperty("kiosskuBackendBaseUrl") ?: ""
 val localRegionBaseUrl: String = localProperties.getProperty("indonesiaRegionApiBaseUrl") ?: ""
+val localSupabaseUrl: String = localProperties.getProperty("supabaseUrl")
+    ?.trim()
+    ?.removeSurrounding("\"")
+    ?.takeIf { it.isNotBlank() }
+    ?: "https://ypgfklomzhayhscwozoc.supabase.co"
+val localSupabaseAnonKey: String = localProperties.getProperty("supabaseAnonKey")
+    ?.trim()
+    ?.removeSurrounding("\"")
+    ?.takeIf { it.isNotBlank() }
+    ?: "sb_publishable_RBZ0V7QmwhqP5JH4SmLGyg_PyCg5AEr"
+
+fun String.asBuildConfigString(): String =
+    "\"${replace("\\", "\\\\").replace("\"", "\\\"")}\""
 
 android {
     namespace = "com.itpens.kiossku"
@@ -38,6 +52,9 @@ android {
         targetSdk = 33
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField("String", "SUPABASE_URL", localSupabaseUrl.asBuildConfigString())
+        buildConfigField("String", "SUPABASE_ANON_KEY", localSupabaseAnonKey.asBuildConfigString())
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -182,6 +199,13 @@ dependencies {
 
     // Coil Compose
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // SUPABASE (pinned to 3.6.0: last stable line built with Kotlin 2.3.21)
+    implementation(platform("io.github.jan-tennert.supabase:bom:3.6.0"))
+    implementation("io.github.jan-tennert.supabase:auth-kt")
+    implementation("io.github.jan-tennert.supabase:storage-kt")
+    implementation("io.ktor:ktor-client-android:3.4.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
 
     // DAGGER HILT
     implementation("com.google.dagger:hilt-android:${rootProject.extra["hilt_version"]}")
