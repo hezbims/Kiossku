@@ -20,6 +20,7 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.util.UUID
 
 @DisplayName("AuthRepositoryImpl - register - network error")
 class RegisterWhenNetworkErrorOccursTest {
@@ -48,9 +49,9 @@ class RegisterWhenNetworkErrorOccursTest {
     @DisplayName("When registration fails with a network exception then it returns a general network issue error")
     @Test
     fun returnsNetworkIssueErrorWhenIOExceptionIsThrown() = runTest {
-        coEvery { authApiClient.register(any()) } throws IOException()
+        coEvery { authApiClient.register(any(), any()) } throws IOException()
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
@@ -64,9 +65,9 @@ class RegisterWhenNetworkErrorOccursTest {
     @DisplayName("When registration times out then it returns a general timeout error")
     @Test
     fun returnsTimeoutErrorWhenSocketTimeoutExceptionIsThrown() = runTest {
-        coEvery { authApiClient.register(any()) } throws SocketTimeoutException()
+        coEvery { authApiClient.register(any(), any()) } throws SocketTimeoutException()
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
@@ -80,9 +81,9 @@ class RegisterWhenNetworkErrorOccursTest {
     @DisplayName("When registration fails with an unexpected exception then it returns a general unexpected error")
     @Test
     fun returnsUnexpectedErrorWhenOtherExceptionIsThrown() = runTest {
-        coEvery { authApiClient.register(any()) } throws IllegalStateException("boom")
+        coEvery { authApiClient.register(any(), any()) } throws IllegalStateException("boom")
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(

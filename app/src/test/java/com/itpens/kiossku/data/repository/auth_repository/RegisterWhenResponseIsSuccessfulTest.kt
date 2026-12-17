@@ -19,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import retrofit2.Response
+import java.util.UUID
 
 @DisplayName("AuthRepositoryImpl - register - successful response")
 class RegisterWhenResponseIsSuccessfulTest {
@@ -48,17 +49,20 @@ class RegisterWhenResponseIsSuccessfulTest {
     @Test
     fun returnsSuccessAndForwardsRequestBodyWhenResponseIsSuccessful() = runTest {
         val post = registerPost()
+        val idempotencyKey = UUID.fromString("123e4567-e89b-42d3-a456-426614174000")
         val capturedPost = slot<RegisterPost>()
+        val capturedIdempotencyKey = slot<String>()
 
         coEvery {
-            authApiClient.register(capture(capturedPost))
+            authApiClient.register(capture(capturedPost), capture(capturedIdempotencyKey))
         } returns Response.success(Unit)
 
-        val result = sut.register(post)
+        val result = sut.register(post, idempotencyKey)
 
         assertTrue(result is ResultWrapper.Success)
         assertEquals(Unit, (result as ResultWrapper.Success).data)
-        coVerify(exactly = 1) { authApiClient.register(any()) }
+        coVerify(exactly = 1) { authApiClient.register(any(), any()) }
         assertEquals(post, capturedPost.captured)
+        assertEquals(idempotencyKey.toString(), capturedIdempotencyKey.captured)
     }
 }

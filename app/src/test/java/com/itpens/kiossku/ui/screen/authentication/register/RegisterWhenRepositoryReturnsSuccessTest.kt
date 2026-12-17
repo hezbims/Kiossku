@@ -58,7 +58,7 @@ class RegisterWhenRepositoryReturnsSuccessTest {
             toastDisplayer = toastDisplayer
         )
 
-        coEvery { authRepository.register(any()) } returns
+        coEvery { authRepository.register(any(), any()) } returns
             ResultWrapper.Success<Unit, List<RegisterNewUserError>>(Unit)
 
         composeRule.setContent { TestGraph() }

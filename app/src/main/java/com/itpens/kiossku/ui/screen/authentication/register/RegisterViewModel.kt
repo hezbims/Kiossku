@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -28,27 +29,37 @@ class RegisterViewModel @Inject constructor(
 
     fun onEvent(event : RegisterScreenEvent){
         when(event){
-            is RegisterScreenEvent.OnChangeFullName ->
+            is RegisterScreenEvent.OnChangeFullName -> {
+                registrationIdempotencyKey = null
                 _uiState.update { it.copy(fullName = event.newValue, fullNameError = null) }
-            is RegisterScreenEvent.OnChangeTelepon ->
+            }
+            is RegisterScreenEvent.OnChangeTelepon -> {
+                registrationIdempotencyKey = null
                 _uiState.update { it.copy(telepon = event.newValue, teleponError = null) }
-            is RegisterScreenEvent.OnChangeEmail ->
+            }
+            is RegisterScreenEvent.OnChangeEmail -> {
+                registrationIdempotencyKey = null
                 _uiState.update { it.copy(email = event.newValue, emailError = null) }
-            is RegisterScreenEvent.OnChangePassword ->
+            }
+            is RegisterScreenEvent.OnChangePassword -> {
+                registrationIdempotencyKey = null
                 _uiState.update { it.copy(password = event.newValue, passwordError = null) }
+            }
             RegisterScreenEvent.OnChangePasswordVisibility -> {
                 val newValue = !_uiState.value.showPassword
                 _uiState.update {
                     it.copy(showPassword = newValue)
                 }
             }
-            is RegisterScreenEvent.OnChangeConfirmPassword ->
+            is RegisterScreenEvent.OnChangeConfirmPassword -> {
+                registrationIdempotencyKey = null
                 _uiState.update {
                     it.copy(
                         confirmPassword = event.newValue,
                         confirmPasswordError = null
                     )
                 }
+            }
             RegisterScreenEvent.OnChangeConfirmPasswordVisibility -> {
                 val newValue = !_uiState.value.showConfirmPassword
                 _uiState.update {
@@ -63,6 +74,7 @@ class RegisterViewModel @Inject constructor(
     }
 
     private var registerJob : Job? = null
+    private var registrationIdempotencyKey : UUID? = null
 
     private fun register() {
         if (registerJob?.isActive == true) return
@@ -91,6 +103,9 @@ class RegisterViewModel @Inject constructor(
 
         _uiState.update { it.copy(isSubmitting = true) }
 
+        val idempotencyKey = registrationIdempotencyKey
+            ?: UUID.randomUUID().also { registrationIdempotencyKey = it }
+
         registerJob = viewModelScope.launch {
             val result = authRepository.register(
                 RegisterPost(
@@ -98,11 +113,13 @@ class RegisterViewModel @Inject constructor(
                     phoneNumber = _uiState.value.telepon,
                     email = _uiState.value.email,
                     password = _uiState.value.password,
-                )
+                ),
+                idempotencyKey = idempotencyKey
             )
 
             when (result) {
                 is ResultWrapper.Success -> {
+                    registrationIdempotencyKey = null
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,

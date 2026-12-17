@@ -93,7 +93,7 @@ class RegisterWhenPasswordsDoNotMatchTest {
         registerPom.actionClickRegister()
 
         registerPom.assertConfirmPasswordErrorIsDisplayed(mismatchMessage)
-        coVerify(exactly = 0) { authRepository.register(any()) }
+        coVerify(exactly = 0) { authRepository.register(any(), any()) }
         registerPom.assertLoginScreenIsNotDisplayed()
     }
 }

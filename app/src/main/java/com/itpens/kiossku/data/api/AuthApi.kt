@@ -11,7 +11,8 @@ import retrofit2.http.*
 interface AuthApi {
     @POST("register")
     suspend fun register(
-        @Body post : RegisterPost
+        @Body post : RegisterPost,
+        @Header(IDEMPOTENCY_KEY_HEADER) idempotencyKey : String
     ) : Response<Unit>
 
     @DELETE("logout")
@@ -39,4 +40,8 @@ interface AuthApi {
     @FormUrlEncoded
     @POST("email/confirm")
     suspend fun confirmEmail(@Field("token") token : String) : Response<ResponseBody>
+
+    companion object {
+        const val IDEMPOTENCY_KEY_HEADER = "Idempotency-Key"
+    }
 }

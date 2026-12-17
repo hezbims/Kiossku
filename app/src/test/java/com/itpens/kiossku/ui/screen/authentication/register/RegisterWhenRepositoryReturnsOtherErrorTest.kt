@@ -60,7 +60,7 @@ class RegisterWhenRepositoryReturnsOtherErrorTest {
             toastDisplayer = toastDisplayer
         )
 
-        coEvery { authRepository.register(any()) } returns
+        coEvery { authRepository.register(any(), any()) } returns
             ResultWrapper.Failure(
                 listOf(
                     RegisterNewUserError.Other(ExternalSystemError.NetworkIssue)

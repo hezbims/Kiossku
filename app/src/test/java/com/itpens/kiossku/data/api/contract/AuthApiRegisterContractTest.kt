@@ -41,6 +41,10 @@ class AuthApiRegisterContractTest {
                                 "Content-Type",
                                 regexp("application/json.*", "application/json")
                             )
+                            .header(
+                                "Idempotency-Key",
+                                regexp(UUID_V4_REGEX, IDEMPOTENCY_KEY)
+                            )
                             .body(registerRequestBody())
                     }
                     .willRespondWith { response ->
@@ -56,7 +60,10 @@ class AuthApiRegisterContractTest {
     )
     @DisplayName("When a registration request is accepted then the API returns a created response")
     fun returnsCreatedResponseWhenRegistrationIsAccepted(mockServer : MockServer) = runTest {
-        val response = mockServer.createAuthApi().register(registerPost())
+        val response = mockServer.createAuthApi().register(
+            registerPost(),
+            idempotencyKey = IDEMPOTENCY_KEY
+        )
 
         assertTrue(response.isSuccessful)
         assertEquals(201, response.code())
@@ -77,6 +84,10 @@ class AuthApiRegisterContractTest {
                                 "Content-Type",
                                 regexp("application/json.*", "application/json")
                             )
+                            .header(
+                                "Idempotency-Key",
+                                regexp(UUID_V4_REGEX, IDEMPOTENCY_KEY)
+                            )
                             .body(registerRequestBody())
                     }
                     .willRespondWith { response ->
@@ -95,7 +106,10 @@ class AuthApiRegisterContractTest {
     )
     @DisplayName("When a registration request is rejected then the API returns field errors")
     fun returnsFieldErrorsWhenRegistrationIsRejected(mockServer : MockServer) = runTest {
-        val response = mockServer.createAuthApi().register(registerPost())
+        val response = mockServer.createAuthApi().register(
+            registerPost(),
+            idempotencyKey = IDEMPOTENCY_KEY
+        )
 
         assertFalse(response.isSuccessful)
         assertEquals(422, response.code())
@@ -131,4 +145,11 @@ class AuthApiRegisterContractTest {
             .stringType("message", "Email is invalid")
             .closeObject()!!
             .closeArray()!!
+
+    private companion object {
+        const val IDEMPOTENCY_KEY = "123e4567-e89b-42d3-a456-426614174000"
+
+        const val UUID_V4_REGEX =
+            "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}"
+    }
 }

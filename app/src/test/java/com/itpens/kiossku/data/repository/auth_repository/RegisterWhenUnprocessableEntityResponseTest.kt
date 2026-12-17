@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 import retrofit2.Response
+import java.util.UUID
 
 @DisplayName("AuthRepositoryImpl - register - unprocessable entity response")
 class RegisterWhenUnprocessableEntityResponseTest {
@@ -68,9 +69,9 @@ class RegisterWhenUnprocessableEntityResponseTest {
             }
         """.trimIndent()
 
-        coEvery { authApiClient.register(any()) } returns errorResponse(body)
+        coEvery { authApiClient.register(any(), any()) } returns errorResponse(body)
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
@@ -94,9 +95,9 @@ class RegisterWhenUnprocessableEntityResponseTest {
             {"errors": [{"type": "PASSWORD_CONFIRMATION_MISMATCH", "message": "Passwords do not match"}]}
         """.trimIndent()
 
-        coEvery { authApiClient.register(any()) } returns errorResponse(body)
+        coEvery { authApiClient.register(any(), any()) } returns errorResponse(body)
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
@@ -115,9 +116,9 @@ class RegisterWhenUnprocessableEntityResponseTest {
     fun mapsLegacyMessageBodyToGeneralError() = runTest {
         val body = """{"message": "Email already used"}"""
 
-        coEvery { authApiClient.register(any()) } returns errorResponse(body)
+        coEvery { authApiClient.register(any(), any()) } returns errorResponse(body)
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
@@ -136,9 +137,9 @@ class RegisterWhenUnprocessableEntityResponseTest {
     fun mapsMalformedBodyToGeneralErrorWithoutMessage() = runTest {
         val body = """{"errors": ["""
 
-        coEvery { authApiClient.register(any()) } returns errorResponse(body)
+        coEvery { authApiClient.register(any(), any()) } returns errorResponse(body)
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
@@ -155,9 +156,9 @@ class RegisterWhenUnprocessableEntityResponseTest {
     @DisplayName("When registration returns an empty error body then it maps it to a general error without a message")
     @Test
     fun mapsEmptyBodyToGeneralErrorWithoutMessage() = runTest {
-        coEvery { authApiClient.register(any()) } returns errorResponse("")
+        coEvery { authApiClient.register(any(), any()) } returns errorResponse("")
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(

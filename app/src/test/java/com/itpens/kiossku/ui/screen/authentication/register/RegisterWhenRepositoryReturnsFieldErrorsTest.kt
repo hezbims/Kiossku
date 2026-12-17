@@ -55,7 +55,7 @@ class RegisterWhenRepositoryReturnsFieldErrorsTest {
             toastDisplayer = toastDisplayer
         )
 
-        coEvery { authRepository.register(any()) } returns
+        coEvery { authRepository.register(any(), any()) } returns
             ResultWrapper.Failure(
                 listOf(
                     RegisterNewUserError.Email.AlreadyRegistered("Email already used"),

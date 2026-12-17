@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import retrofit2.Response
+import java.util.UUID
 
 @DisplayName("AuthRepositoryImpl - register - server error response")
 class RegisterWhenServerErrorResponseTest {
@@ -56,12 +57,12 @@ class RegisterWhenServerErrorResponseTest {
     @DisplayName("When registration receives an internal server error then it returns a general unexpected error")
     @Test
     fun returnsUnexpectedErrorWhenHttpStatusIsInternalServerError() = runTest {
-        coEvery { authApiClient.register(any()) } returns errorResponse(
+        coEvery { authApiClient.register(any(), any()) } returns errorResponse(
             statusCode = 500,
             body = """{"message": "Something went wrong"}"""
         )
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
@@ -78,12 +79,12 @@ class RegisterWhenServerErrorResponseTest {
     @DisplayName("When registration receives a service unavailable response then it returns a general service unavailable error")
     @Test
     fun returnsServiceUnavailableErrorWhenHttpStatusIsServiceUnavailable() = runTest {
-        coEvery { authApiClient.register(any()) } returns errorResponse(
+        coEvery { authApiClient.register(any(), any()) } returns errorResponse(
             statusCode = 503,
             body = """{"message": "Service is down"}"""
         )
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
@@ -101,12 +102,12 @@ class RegisterWhenServerErrorResponseTest {
     @ParameterizedTest(name = "When the response status code is {0}")
     @ValueSource(ints = [429])
     fun returnsServiceUnavailableErrorWhenRateLimited(statusCode : Int) = runTest {
-        coEvery { authApiClient.register(any()) } returns errorResponse(
+        coEvery { authApiClient.register(any(), any()) } returns errorResponse(
             statusCode = statusCode,
             body = """{"message": "Too many requests"}"""
         )
 
-        val result = sut.register(registerPost())
+        val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(

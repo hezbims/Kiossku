@@ -21,6 +21,7 @@ import com.itpens.kiossku.domain.repo_interface.IAuthRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import java.net.HttpURLConnection
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -63,9 +64,12 @@ class AuthRepositoryImpl @Inject constructor(
         }
 
     override suspend fun register(
-        registerBody : RegisterPost
+        registerBody : RegisterPost,
+        idempotencyKey : UUID
     ): ResultWrapper<Unit, List<RegisterNewUserError>> {
-        val result = safeApiCall { authApiClient.register(registerBody) }
+        val result = safeApiCall {
+            authApiClient.register(registerBody, idempotencyKey.toString())
+        }
 
         return when (result) {
             is ResultWrapper.Success -> ResultWrapper.Success(Unit)
