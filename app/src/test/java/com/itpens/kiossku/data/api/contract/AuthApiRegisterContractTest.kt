@@ -18,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
@@ -121,6 +122,94 @@ class AuthApiRegisterContractTest {
 
         assertEquals("EMAIL_INVALID", errorResponse?.errors?.first()?.type)
         assertEquals("Email is invalid", errorResponse?.errors?.first()?.message)
+    }
+
+    @Pact(consumer = PactContract.CONSUMER, provider = PactContract.PROVIDER)
+    fun rateLimitedRegistrationPact(builder : PactBuilder) : V4Pact =
+        builder
+            .given("the registration rate limit is exceeded")
+            .expectsToReceiveHttpInteraction("a registration request is rate limited") { interaction ->
+                interaction
+                    .withRequest { request ->
+                        request
+                            .method("POST")
+                            .path(PactContract.Auth.REGISTER_PATH)
+                            .header(
+                                "Content-Type",
+                                regexp("application/json.*", "application/json")
+                            )
+                            .header(
+                                "Idempotency-Key",
+                                regexp(UUID_V4_REGEX, IDEMPOTENCY_KEY)
+                            )
+                            .body(registerRequestBody())
+                    }
+                    .willRespondWith { response ->
+                        response.status(429)
+                    }
+            }
+            .toPact()
+
+    @Test
+    @PactTestFor(
+        providerName = PactContract.PROVIDER,
+        pactMethod = "rateLimitedRegistrationPact"
+    )
+    @DisplayName("When a registration request is rate limited then the API returns 429 with an empty body")
+    fun returnsRateLimitedResponseWhenRegistrationIsRateLimited(mockServer : MockServer) = runTest {
+        val response = mockServer.createAuthApi().register(
+            registerPost(),
+            idempotencyKey = IDEMPOTENCY_KEY
+        )
+
+        assertFalse(response.isSuccessful)
+        assertEquals(429, response.code())
+        assertNull(response.body())
+        assertTrue(response.errorBody()?.string().isNullOrEmpty())
+    }
+
+    @Pact(consumer = PactContract.CONSUMER, provider = PactContract.PROVIDER)
+    fun serverErrorRegistrationPact(builder : PactBuilder) : V4Pact =
+        builder
+            .given("the registration service encounters an internal error")
+            .expectsToReceiveHttpInteraction("a registration request fails with an internal error") { interaction ->
+                interaction
+                    .withRequest { request ->
+                        request
+                            .method("POST")
+                            .path(PactContract.Auth.REGISTER_PATH)
+                            .header(
+                                "Content-Type",
+                                regexp("application/json.*", "application/json")
+                            )
+                            .header(
+                                "Idempotency-Key",
+                                regexp(UUID_V4_REGEX, IDEMPOTENCY_KEY)
+                            )
+                            .body(registerRequestBody())
+                    }
+                    .willRespondWith { response ->
+                        response.status(500)
+                    }
+            }
+            .toPact()
+
+    @Test
+    @PactTestFor(
+        providerName = PactContract.PROVIDER,
+        pactMethod = "serverErrorRegistrationPact"
+    )
+    @DisplayName("When a registration request fails with an internal error then the API returns 500 with an empty body")
+    fun returnsServerErrorResponseWhenRegistrationFailsWithInternalError(mockServer : MockServer) = runTest {
+        val response = mockServer.createAuthApi().register(
+            registerPost(),
+            idempotencyKey = IDEMPOTENCY_KEY
+        )
+
+        assertFalse(response.isSuccessful)
+        assertEquals(500, response.code())
+        assertNull(response.body())
+        assertTrue(response.errorBody()?.string().isNullOrEmpty())
     }
 
     private fun registerPost() = RegisterPost(
