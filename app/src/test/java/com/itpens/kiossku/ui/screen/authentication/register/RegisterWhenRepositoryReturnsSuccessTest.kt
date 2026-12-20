@@ -59,7 +59,7 @@ class RegisterWhenRepositoryReturnsSuccessTest {
         )
 
         coEvery { authRepository.register(any(), any()) } returns
-            ResultWrapper.Success<Unit, List<RegisterNewUserError>>(Unit)
+            ResultWrapper.Success<Unit, RegisterNewUserError>(Unit)
 
         composeRule.setContent { TestGraph() }
         composeRule.waitForIdle()

@@ -55,7 +55,6 @@ class AuthRepositoryGuestTest {
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
             plainAuthApi = plainAuthApi,
-            registerErrorMapper = mockk(),
             sessionManager = sessionManager
         )
     }

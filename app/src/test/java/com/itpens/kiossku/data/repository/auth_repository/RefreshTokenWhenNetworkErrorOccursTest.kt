@@ -5,7 +5,6 @@ package com.itpens.kiossku.data.repository.auth_repository
 import com.itpens.kiossku.data.api.AuthApi
 import com.itpens.kiossku.data.model.auth.FailedRefreshTokenError
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
-import com.itpens.kiossku.domain.SessionManager
 import com.itpens.kiossku.domain.model.ExternalSystemError
 import com.itpens.kiossku.domain.model.ResultWrapper
 import io.mockk.coEvery
@@ -32,7 +31,6 @@ class RefreshTokenWhenNetworkErrorOccursTest {
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
             plainAuthApi = mockk(relaxed = true),
-            registerErrorMapper = mockk(),
             sessionManager = mockk(relaxed = true)
         )
     }

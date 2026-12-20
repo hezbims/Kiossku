@@ -62,9 +62,7 @@ class RegisterWhenRepositoryReturnsOtherErrorTest {
 
         coEvery { authRepository.register(any(), any()) } returns
             ResultWrapper.Failure(
-                listOf(
-                    RegisterNewUserError.Other(ExternalSystemError.NetworkIssue)
-                )
+                RegisterNewUserError.Other(ExternalSystemError.NetworkIssue)
             )
 
         composeRule.setContent { TestGraph() }

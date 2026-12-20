@@ -3,7 +3,6 @@
 package com.itpens.kiossku.data.repository.auth_repository
 
 import com.itpens.kiossku.data.api.AuthApi
-import com.itpens.kiossku.data.mapper.RegisterErrorResponseToErrorsMapper
 import com.itpens.kiossku.data.model.register.RegisterNewUserError
 import com.itpens.kiossku.data.model.register.RegisterPost
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
@@ -34,7 +33,6 @@ class RegisterWhenNetworkErrorOccursTest {
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
             plainAuthApi = mockk(relaxed = true),
-            registerErrorMapper = RegisterErrorResponseToErrorsMapper(),
             sessionManager = mockk(relaxed = true)
         )
     }
@@ -55,9 +53,7 @@ class RegisterWhenNetworkErrorOccursTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(ExternalSystemError.NetworkIssue)
-            ),
+            RegisterNewUserError.Other(ExternalSystemError.NetworkIssue),
             (result as ResultWrapper.Failure).error
         )
     }
@@ -71,9 +67,7 @@ class RegisterWhenNetworkErrorOccursTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(ExternalSystemError.Timeout)
-            ),
+            RegisterNewUserError.Other(ExternalSystemError.Timeout),
             (result as ResultWrapper.Failure).error
         )
     }
@@ -87,9 +81,7 @@ class RegisterWhenNetworkErrorOccursTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(ExternalSystemError.Unexpected)
-            ),
+            RegisterNewUserError.Other(ExternalSystemError.Unexpected),
             (result as ResultWrapper.Failure).error
         )
     }

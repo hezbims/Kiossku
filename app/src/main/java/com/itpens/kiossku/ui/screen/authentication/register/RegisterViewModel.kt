@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.itpens.kiossku.R
 import com.itpens.kiossku.data.model.register.RegisterNewUserError
+import com.itpens.kiossku.data.model.register.RegisterNewUserValidationError
 import com.itpens.kiossku.data.model.register.RegisterPost
+import com.itpens.kiossku.domain.model.ExternalSystemError
 import com.itpens.kiossku.domain.model.ResultWrapper
 import com.itpens.kiossku.domain.repo_interface.IAuthRepository
 import com.itpens.kiossku.ui.utils.IToastDisplayer
@@ -128,34 +130,46 @@ class RegisterViewModel @Inject constructor(
                     }
                     toastDisplayer(UiText.Resource(R.string.register_success))
                 }
-                is ResultWrapper.Failure -> {
-                    _uiState.update { it.withErrors(result.error) }
+                is ResultWrapper.Failure -> when (val error = result.error) {
+                    is RegisterNewUserError.Other -> {
+                        val uiText = error.error.toUserMessage()
+                        _uiState.update {
+                            it.copy(
+                                isSubmitting = false,
+                                generalError = uiText
+                            )
+                        }
+                        toastDisplayer(uiText)
+                    }
+                    is RegisterNewUserError.Validation -> {
+                        _uiState.update { it.withErrors(error.errors) }
 
-                    val otherTexts = result.error
-                        .filterIsInstance<RegisterNewUserError.Other>()
-                        .map { it.toUiText() }
+                        val unknownTexts = error.errors
+                            .filterIsInstance<RegisterNewUserValidationError.Unknown>()
+                            .map { it.toUiText() }
 
-                    if (otherTexts.isNotEmpty())
-                        toastDisplayer(
-                            if (otherTexts.size == 1)
-                                otherTexts.first()
-                            else
-                                UiText.Joined(otherTexts)
-                        )
+                        if (unknownTexts.isNotEmpty())
+                            toastDisplayer(
+                                if (unknownTexts.size == 1)
+                                    unknownTexts.first()
+                                else
+                                    UiText.Joined(unknownTexts)
+                            )
+                    }
                 }
             }
         }
     }
 }
 
-private fun RegisterNewUserError.Other.toUiText(): UiText =
+private fun RegisterNewUserValidationError.Unknown.toUiText(): UiText =
     if (message.isBlank())
-        error.toUserMessage()
+        ExternalSystemError.Unexpected.toUserMessage()
     else
         UiText.Dynamic(message)
 
 private fun RegisterUiState.withErrors(
-    errors: List<RegisterNewUserError>
+    errors: List<RegisterNewUserValidationError>
 ): RegisterUiState {
     var state = copy(
         isSubmitting = false,
@@ -169,23 +183,23 @@ private fun RegisterUiState.withErrors(
 
     errors.forEach { error ->
         state = when (error) {
-            is RegisterNewUserError.Email.Invalid,
-            is RegisterNewUserError.Email.AlreadyRegistered ->
+            is RegisterNewUserValidationError.Email.Invalid,
+            is RegisterNewUserValidationError.Email.AlreadyRegistered ->
                 state.copy(emailError = error.message)
 
-            is RegisterNewUserError.PhoneNumber.Invalid,
-            is RegisterNewUserError.PhoneCountryCode.Invalid,
-            is RegisterNewUserError.PhoneNumber.AlreadyRegistered ->
+            is RegisterNewUserValidationError.PhoneNumber.Invalid,
+            is RegisterNewUserValidationError.PhoneCountryCode.Invalid,
+            is RegisterNewUserValidationError.PhoneNumber.AlreadyRegistered ->
                 state.copy(teleponError = error.message)
 
-            is RegisterNewUserError.Password.Invalid ->
+            is RegisterNewUserValidationError.Password.Invalid ->
                 state.copy(passwordError = error.message)
 
-            is RegisterNewUserError.FullName.Empty,
-            is RegisterNewUserError.FullName.AlreadyRegistered ->
+            is RegisterNewUserValidationError.FullName.Empty,
+            is RegisterNewUserValidationError.FullName.AlreadyRegistered ->
                 state.copy(fullNameError = error.message)
 
-            is RegisterNewUserError.Other -> {
+            is RegisterNewUserValidationError.Unknown -> {
                 val newError = error.toUiText()
 
                 state.copy(

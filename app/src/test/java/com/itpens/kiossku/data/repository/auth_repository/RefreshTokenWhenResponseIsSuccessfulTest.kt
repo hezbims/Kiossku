@@ -36,7 +36,6 @@ class RefreshTokenWhenResponseIsSuccessfulTest {
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
             plainAuthApi = mockk(relaxed = true),
-            registerErrorMapper = mockk(),
             sessionManager = sessionManager
         )
     }

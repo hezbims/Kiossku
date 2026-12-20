@@ -12,7 +12,7 @@ import au.com.dius.pact.consumer.junit5.PactTestFor
 import au.com.dius.pact.core.model.V4Pact
 import au.com.dius.pact.core.model.annotations.Pact
 import com.google.gson.Gson
-import com.itpens.kiossku.data.model.register.RegisterErrorResponse
+import com.itpens.kiossku.data.model.register.RegisterValidationErrorResponse
 import com.itpens.kiossku.data.model.register.RegisterPost
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -116,7 +116,7 @@ class AuthApiRegisterContractTest {
 
         val errorResponse = Gson().fromJson(
             response.errorBody()?.string(),
-            RegisterErrorResponse::class.java
+            RegisterValidationErrorResponse::class.java
         )
 
         assertEquals("EMAIL_INVALID", errorResponse?.errors?.first()?.type)

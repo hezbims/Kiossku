@@ -10,6 +10,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.itpens.kiossku.data.model.register.RegisterNewUserError
+import com.itpens.kiossku.data.model.register.RegisterNewUserValidationError
 import com.itpens.kiossku.domain.model.ResultWrapper
 import com.itpens.kiossku.domain.repo_interface.IAuthRepository
 import com.itpens.kiossku.route.AllRoute
@@ -57,14 +58,16 @@ class RegisterWhenRepositoryReturnsFieldErrorsTest {
 
         coEvery { authRepository.register(any(), any()) } returns
             ResultWrapper.Failure(
-                listOf(
-                    RegisterNewUserError.Email.AlreadyRegistered("Email already used"),
-                    RegisterNewUserError.PhoneNumber.Invalid("Phone number is invalid"),
-                    RegisterNewUserError.Password.Invalid(
-                        "Password must be at least 6 characters"
-                    ),
-                    RegisterNewUserError.FullName.AlreadyRegistered(
-                        "Full name already used"
+                RegisterNewUserError.Validation(
+                    listOf(
+                        RegisterNewUserValidationError.Email.AlreadyRegistered("Email already used"),
+                        RegisterNewUserValidationError.PhoneNumber.Invalid("Phone number is invalid"),
+                        RegisterNewUserValidationError.Password.Invalid(
+                            "Password must be at least 6 characters"
+                        ),
+                        RegisterNewUserValidationError.FullName.AlreadyRegistered(
+                            "Full name already used"
+                        )
                     )
                 )
             )

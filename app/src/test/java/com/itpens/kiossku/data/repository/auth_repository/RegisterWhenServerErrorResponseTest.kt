@@ -3,7 +3,6 @@
 package com.itpens.kiossku.data.repository.auth_repository
 
 import com.itpens.kiossku.data.api.AuthApi
-import com.itpens.kiossku.data.mapper.RegisterErrorResponseToErrorsMapper
 import com.itpens.kiossku.data.model.register.RegisterNewUserError
 import com.itpens.kiossku.data.model.register.RegisterPost
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
@@ -37,7 +36,6 @@ class RegisterWhenServerErrorResponseTest {
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
             plainAuthApi = mockk(relaxed = true),
-            registerErrorMapper = RegisterErrorResponseToErrorsMapper(),
             sessionManager = mockk(relaxed = true)
         )
     }
@@ -66,12 +64,7 @@ class RegisterWhenServerErrorResponseTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(
-                    error = ExternalSystemError.Unexpected,
-                    message = "Something went wrong"
-                )
-            ),
+            RegisterNewUserError.Other(ExternalSystemError.Unexpected),
             (result as ResultWrapper.Failure).error
         )
     }
@@ -88,12 +81,7 @@ class RegisterWhenServerErrorResponseTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(
-                    error = ExternalSystemError.ServiceUnavailable,
-                    message = "Service is down"
-                )
-            ),
+            RegisterNewUserError.Other(ExternalSystemError.ServiceUnavailable),
             (result as ResultWrapper.Failure).error
         )
     }
@@ -111,12 +99,7 @@ class RegisterWhenServerErrorResponseTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(
-                    error = ExternalSystemError.ServiceUnavailable,
-                    message = "Too many requests"
-                )
-            ),
+            RegisterNewUserError.Other(ExternalSystemError.ServiceUnavailable),
             (result as ResultWrapper.Failure).error
         )
     }

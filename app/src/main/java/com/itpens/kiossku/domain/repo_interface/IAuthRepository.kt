@@ -17,7 +17,7 @@ interface IAuthRepository {
     suspend fun register(
         registerBody: RegisterPost,
         idempotencyKey: UUID
-    ) : ResultWrapper<Unit, List<RegisterNewUserError>>
+    ) : ResultWrapper<Unit, RegisterNewUserError>
 
     suspend fun enterAsGuest() : ResultWrapper<Unit, GuestEntryError>
 

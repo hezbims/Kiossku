@@ -3,11 +3,10 @@
 package com.itpens.kiossku.data.repository.auth_repository
 
 import com.itpens.kiossku.data.api.AuthApi
-import com.itpens.kiossku.data.mapper.RegisterErrorResponseToErrorsMapper
 import com.itpens.kiossku.data.model.register.RegisterNewUserError
+import com.itpens.kiossku.data.model.register.RegisterNewUserValidationError
 import com.itpens.kiossku.data.model.register.RegisterPost
 import com.itpens.kiossku.data.repository.AuthRepositoryImpl
-import com.itpens.kiossku.domain.model.ExternalSystemError
 import com.itpens.kiossku.domain.model.ResultWrapper
 import io.mockk.coEvery
 import io.mockk.mockk
@@ -35,7 +34,6 @@ class RegisterWhenUnprocessableEntityResponseTest {
         sut = AuthRepositoryImpl(
             authApiClient = authApiClient,
             plainAuthApi = mockk(relaxed = true),
-            registerErrorMapper = RegisterErrorResponseToErrorsMapper(),
             sessionManager = mockk(relaxed = true)
         )
     }
@@ -75,22 +73,24 @@ class RegisterWhenUnprocessableEntityResponseTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Email.Invalid("Email is invalid"),
-                RegisterNewUserError.Email.AlreadyRegistered("Email already used"),
-                RegisterNewUserError.PhoneNumber.Invalid("Phone number is invalid"),
-                RegisterNewUserError.PhoneNumber.AlreadyRegistered("Phone number already used"),
-                RegisterNewUserError.Password.Invalid("Password is too short"),
-                RegisterNewUserError.FullName.Empty("Full name is empty"),
-                RegisterNewUserError.FullName.AlreadyRegistered("Full name already used")
+            RegisterNewUserError.Validation(
+                listOf(
+                    RegisterNewUserValidationError.Email.Invalid("Email is invalid"),
+                    RegisterNewUserValidationError.Email.AlreadyRegistered("Email already used"),
+                    RegisterNewUserValidationError.PhoneNumber.Invalid("Phone number is invalid"),
+                    RegisterNewUserValidationError.PhoneNumber.AlreadyRegistered("Phone number already used"),
+                    RegisterNewUserValidationError.Password.Invalid("Password is too short"),
+                    RegisterNewUserValidationError.FullName.Empty("Full name is empty"),
+                    RegisterNewUserValidationError.FullName.AlreadyRegistered("Full name already used")
+                )
             ),
             (result as ResultWrapper.Failure).error
         )
     }
 
-    @DisplayName("When registration returns an unknown error type then it maps it to a general error")
+    @DisplayName("When registration returns an unknown error type then it maps it to an unknown validation error")
     @Test
-    fun mapsUnknownErrorTypeToGeneralError() = runTest {
+    fun mapsUnknownErrorTypeToUnknownValidationError() = runTest {
         val body = """
             {"errors": [{"type": "PASSWORD_CONFIRMATION_MISMATCH", "message": "Passwords do not match"}]}
         """.trimIndent()
@@ -101,19 +101,18 @@ class RegisterWhenUnprocessableEntityResponseTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(
-                    error = ExternalSystemError.Unexpected,
-                    message = "Passwords do not match"
+            RegisterNewUserError.Validation(
+                listOf(
+                    RegisterNewUserValidationError.Unknown("Passwords do not match")
                 )
             ),
             (result as ResultWrapper.Failure).error
         )
     }
 
-    @DisplayName("When registration returns a legacy message body then it maps it to a general error")
+    @DisplayName("When registration returns a legacy message body then it maps it to an unknown validation error")
     @Test
-    fun mapsLegacyMessageBodyToGeneralError() = runTest {
+    fun mapsLegacyMessageBodyToUnknownValidationError() = runTest {
         val body = """{"message": "Email already used"}"""
 
         coEvery { authApiClient.register(any(), any()) } returns errorResponse(body)
@@ -122,19 +121,16 @@ class RegisterWhenUnprocessableEntityResponseTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(
-                    error = ExternalSystemError.Unexpected,
-                    message = "Email already used"
-                )
+            RegisterNewUserError.Validation(
+                listOf(RegisterNewUserValidationError.Unknown("Email already used"))
             ),
             (result as ResultWrapper.Failure).error
         )
     }
 
-    @DisplayName("When registration returns a malformed body then it maps it to a general error without a message")
+    @DisplayName("When registration returns a malformed body then it maps it to an unknown validation error without a message")
     @Test
-    fun mapsMalformedBodyToGeneralErrorWithoutMessage() = runTest {
+    fun mapsMalformedBodyToUnknownValidationErrorWithoutMessage() = runTest {
         val body = """{"errors": ["""
 
         coEvery { authApiClient.register(any(), any()) } returns errorResponse(body)
@@ -143,30 +139,24 @@ class RegisterWhenUnprocessableEntityResponseTest {
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(
-                    error = ExternalSystemError.Unexpected,
-                    message = ""
-                )
+            RegisterNewUserError.Validation(
+                listOf(RegisterNewUserValidationError.Unknown(""))
             ),
             (result as ResultWrapper.Failure).error
         )
     }
 
-    @DisplayName("When registration returns an empty error body then it maps it to a general error without a message")
+    @DisplayName("When registration returns an empty error body then it maps it to an unknown validation error without a message")
     @Test
-    fun mapsEmptyBodyToGeneralErrorWithoutMessage() = runTest {
+    fun mapsEmptyBodyToUnknownValidationErrorWithoutMessage() = runTest {
         coEvery { authApiClient.register(any(), any()) } returns errorResponse("")
 
         val result = sut.register(registerPost(), UUID.fromString("123e4567-e89b-42d3-a456-426614174000"))
 
         assertTrue(result is ResultWrapper.Failure)
         assertEquals(
-            listOf(
-                RegisterNewUserError.Other(
-                    error = ExternalSystemError.Unexpected,
-                    message = ""
-                )
+            RegisterNewUserError.Validation(
+                listOf(RegisterNewUserValidationError.Unknown(""))
             ),
             (result as ResultWrapper.Failure).error
         )
